@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>چت ناشناس پیشرفته | Anonymous Chat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Vazir', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        @font-face {
+            font-family: 'Vazir';
+            src: url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/Vazir.woff2') format('woff2');
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e6e6e6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* پنل ادمین مخفی */
+        .admin-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 9998;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+        
+        .admin-overlay.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .admin-access {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 50px;
+            width: 500px;
+            display: none;
+            z-index: 9999;
+            box-shadow: 0 0 80px rgba(0, 150, 255, 0.4);
+            border: 2px solid #0099ff;
+        }
+        
+        .admin-access.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        /* کارت اصلی */
+        .card {
+            background: rgba(25, 25, 35, 0.85);
+            border-radius: 25px;
+            padding: 50px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #0099ff, #00ffcc);
+        }
+        
+        /* هدر */
+        h1 {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 15px;
+            font-size: 3rem;
+            background: linear-gradient(90deg, #00ffcc, #0099ff, #667eea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 153, 255, 0.3);
+            animation: glow 2s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(0, 153, 255, 0.3); }
+            to { text-shadow: 0 0 30px rgba(0, 153, 255, 0.6), 0 0 40px rgba(0, 153, 255, 0.4); }
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #a0a0a0;
+            margin-bottom: 40px;
+            font-size: 1.3rem;
+            line-height: 1.8;
+            max-width: 800px;
+            margin: 0 auto 50px;
+        }
+        
+        /* آمار */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(40, 40, 60, 0.8), rgba(30, 30, 50, 0.8));
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(0, 153, 255, 0.3);
+        }
+        
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .stats-card:hover::before {
+            transform: translateX(100%);
+        }
+        
+        .stats-icon {
+            font-size: 50px;
+            margin-bottom: 20px;
+            display: inline-block;
+            animation: float 3s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .stats-title {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+        
+        .stats-value {
+            font-size: 42px;
+            font-weight: bold;
+            color: #4dabf7;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(77, 171, 247, 0.3);
+        }
+        
+        .stats-trend {
+            font-size: 24px;
+            margin-top: 10px;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        
+        .stats-subtitle {
+            font-size: 14px;
+            color: #888;
+            margin-top: 10px;
+        }
+        
+        /* تب‌ها */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin: 40px 0 50px;
+            background: rgba(40, 40, 60, 0.7);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 1.2rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            color: white;
+            box-shadow: 0 0 30px rgba(0, 153, 255, 0.4);
+        }
+        
+        .tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .tab-slider {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-radius: 15px;
+        }
+        
+        /* فرم‌ها */
+        .form-container {
+            display: none;
+            animation: slideUp 0.5s ease;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-container.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #ffffff;
+            font-size: 1.1rem;
+            padding-right: 10px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 18px 25px;
+            background: rgba(30, 30, 40, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            font-size: 16px;
+            transition: all 0.3s;
+            color: white;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            border-color: #0099ff;
+            outline: none;
+            box-shadow: 0 0 30px rgba(0, 153, 255, 0.2);
+            background: rgba(30, 30, 40, 1);
+        }
+        
+        .input-icon {
+            position: absolute;
+            left: 20px;
+            top: 55px;
+            color: #666;
+            font-size: 20px;
+        }
+        
+        /* دکمه‌ها */
+        .btn {
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: block;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0, 153, 255, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+        }
+        
+        .btn:hover::after {
+            animation: shine 1s;
+        }
+        
+        @keyframes shine {
+            100% { transform: translateX(100%); }
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #666, #888);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+        }
+        
+        /* چت */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 70vh;
+            display: none;
+        }
+        
+        .chat-header {
+            background: linear-gradient(90deg, #0099ff, #00ccff);
+            color: white;
+            padding: 25px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 153, 255, 0.3);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            background: rgba(20, 20, 30, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            scroll-behavior: smooth;
+        }
+        
+        .chat-messages::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #0099ff, #00ccff);
+            border-radius: 10px;
+        }
+        
+        /* پیام‌ها */
+        .message {
+            margin-bottom: 25px;
+            padding: 20px 25px;
+            border-radius: 20px;
+            max-width: 75%;
+            word-wrap: break-word;
+            position: relative;
+            animation: messageAppear 0.4s ease;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        @keyframes messageAppear {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        
+        .message.sent {
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.received {
+            background: linear-gradient(135deg, #2a2a3a, #3a3a4a);
+            color: #ffffff;
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-info {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .message-sender {
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .message-sender .badge {
+            background: #ff416c;
+            color: white;
+            font-size: 11px;
+            padding: 4px 12px;
+            border-radius: 15px;
+            animation: badgePulse 2s infinite;
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 65, 108, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 65, 108, 0); }
+        }
+        
+        /* ورودی چت */
+        .chat-input {
+            display: flex;
+            padding: 25px;
+            background: rgba(25, 25, 35, 0.95);
+            border-radius: 0 0 20px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 20px;
+            align-items: flex-end;
+        }
+        
+        .chat-input textarea {
+            flex: 1;
+            background: rgba(30, 30, 40, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            resize: none;
+            height: 80px;
+            font-size: 16px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        
+        .chat-input textarea:focus {
+            border-color: #0099ff;
+            box-shadow: 0 0 30px rgba(0, 153, 255, 0.2);
+        }
+        
+        .send-btn {
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 0 35px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 18px;
+            transition: all 0.3s;
+            min-width: 120px;
+            height: 60px;
+        }
+        
+        .send-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0, 153, 255, 0.4);
+        }
+        
+        /* اطلاعات کاربر */
+        .user-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 25px;
+            background: linear-gradient(135deg, rgba(40, 40, 60, 0.8), rgba(30, 30, 50, 0.8));
+            border-radius: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0099ff, #00ccff);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 26px;
+            box-shadow: 0 10px 25px rgba(0, 153, 255, 0.4);
+            border: 3px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .logout-btn {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(255, 65, 108, 0.4);
+        }
+        
+        /* نوتیفیکیشن */
+        .notification {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+            color: white;
+            padding: 25px 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            z-index: 1001;
+            display: none;
+            max-width: 600px;
+            text-align: center;
+            font-weight: 600;
+            animation: slideInUp 0.3s ease;
+        }
+        
+        .notification.show {
+            display: block;
+            animation: slideInUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+        }
+        
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(30px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        /* پنل کاربران آنلاین */
+        .online-users-panel {
+            background: rgba(40, 40, 60, 0.85);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+        
+        .online-users-title {
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            color: #00ccff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .online-users-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .online-user {
+            display: flex;
+            align-items: center;
+            background: rgba(30, 30, 40, 0.9);
+            padding: 15px 25px;
+            border-radius: 30px;
+            border: 1px solid rgba(0, 153, 255, 0.3);
+            transition: all 0.3s;
+            min-width: 200px;
+        }
+        
+        .online-user:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 153, 255, 0.2);
+        }
+        
+        .online-user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-left: 15px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00ff00;
+            margin-left: 15px;
+            box-shadow: 0 0 15px #00ff00;
+            animation: statusPulse 1.5s infinite;
+        }
+        
+        @keyframes statusPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+        
+        /* نشانگر ادمین */
+        .admin-badge {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 10px 30px rgba(255, 65, 108, 0.4);
+            transition: all 0.3s;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: none;
+        }
+        
+        .admin-badge:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(255, 65, 108, 0.6);
+        }
+        
+        /* پنل ادمین */
+        .admin-panel {
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 25px;
+            padding: 40px;
+            margin-top: 40px;
+            border: 2px solid #ff416c;
+            display: none;
+            backdrop-filter: blur(20px);
+        }
+        
+        .admin-panel.show {
+            display: block;
+            animation: slideDown 0.5s ease;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .admin-section {
+            margin-bottom: 40px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+        
+        .admin-table th, .admin-table td {
+            padding: 18px;
+            text-align: right;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .admin-table th {
+            background: rgba(255, 65, 108, 0.2);
+            font-weight: 600;
+            color: #ffccd5;
+        }
+        
+        .admin-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .admin-actions {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+        
+        /* تایپینگ */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            background: rgba(40, 40, 60, 0.9);
+            border-radius: 25px;
+            margin-bottom: 20px;
+            width: fit-content;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 6px;
+            margin-right: 15px;
+        }
+        
+        .typing-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ccff;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.6; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* اخطار محدودیت */
+        .limit-warning {
+            background: rgba(255, 165, 0, 0.2);
+            border: 2px solid orange;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 25px 0;
+            text-align: center;
+            animation: warningPulse 2s infinite;
+            backdrop-filter: blur(10px);
+        }
+        
+        @keyframes warningPulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 165, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0); }
+        }
+        
+        /* پاپ‌آپ موفقیت */
+        .achievement-popup {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 10000;
+            animation: slideInRight 0.5s ease;
+        }
+        
+        .achievement-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+            min-width: 350px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .achievement-icon {
+            font-size: 50px;
+            text-align: center;
+            margin-bottom: 15px;
+            animation: bounce 1s infinite alternate;
+        }
+        
+        .achievement-text {
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            line-height: 1.5;
+        }
+        
+        .achievement-confetti::before {
+            content: '🎉 🎊 🏆 ✨ 🎈';
+            position: absolute;
+            top: -25px;
+            left: 0;
+            right: 0;
+            font-size: 28px;
+            text-align: center;
+            animation: confettiFall 2s ease-in-out;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-15px); }
+        }
+        
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-150px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(150px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* ریسپانسیو */
+        @media (max-width: 1200px) {
+            .card {
+                padding: 35px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .card {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .tab {
+                padding: 20px;
+            }
+            
+            .chat-container {
+                height: 65vh;
+            }
+            
+            .online-user {
+                min-width: 100%;
+            }
+            
+            .admin-access {
+                width: 90%;
+                padding: 30px;
+            }
+            
+            .chat-input {
+                flex-direction: column;
+            }
+            
+            .send-btn {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .card {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .user-info {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .stats-value {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- بخش دسترسی ادمین -->
+    <div class="admin-overlay" id="adminOverlay"></div>
+    <div class="admin-access" id="adminAccess">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #ff416c; font-size: 2rem;">🔐 دسترسی مدیریت</h2>
+        <div class="form-group">
+            <label for="adminUsername">نام کاربری ادمین</label>
+            <input type="text" id="adminUsername" placeholder="نام کاربری ادمین">
+            <div class="input-icon">👤</div>
+        </div>
+        <div class="form-group">
+            <label for="adminPassword">رمز عبور ادمین</label>
+            <input type="password" id="adminPassword" placeholder="رمز عبور ادمین">
+            <div class="input-icon">🔒</div>
+        </div>
+        <div class="form-group">
+            <label for="adminSecret">کد مخفی</label>
+            <input type="password" id="adminSecret" placeholder="کد مخفی سیستم">
+            <div class="input-icon">🗝️</div>
+        </div>
+        <button class="btn btn-danger" id="adminLoginBtn">ورود به پنل مدیریت</button>
+        <button class="btn btn-secondary" id="closeAdminBtn" style="margin-top: 20px;">انصراف</button>
+        <div style="text-align: center; margin-top: 25px; color: #888; font-size: 14px;">
+            <p>🔒 دسترسی فقط برای مدیر سیستم</p>
+        </div>
+    </div>
+    
+    <!-- نشانگر ادمین -->
+    <div class="admin-badge" id="adminBadge">🔧 مدیریت سیستم</div>
+    
+    <div class="container">
+        <div class="card">
+            <h1>🔒 چت ناشناس پیشرفته</h1>
+            <p class="subtitle">گفتگوی کاملاً ناشناس و امن • تمام داده‌ها در مرورگر شما ذخیره می‌شود • سیستم مدیریت پیشرفته • محدودیت هوشمند اکانت</p>
+            
+            <!-- اخطار محدودیت -->
+            <div class="limit-warning" id="limitWarning" style="display: none;"></div>
+            
+            <!-- آمار زنده -->
+            <div class="stats-container">
+                <div class="stats-card">
+                    <div class="stats-icon">👥</div>
+                    <div class="stats-title">کاربران آنلاین</div>
+                    <div class="stats-value" id="onlineStats">۰</div>
+                    <div class="stats-trend" id="onlineTrend"></div>
+                    <div class="stats-subtitle">در حال گفتگو</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div class="stats-icon">📊</div>
+                    <div class="stats-title">تعداد کل اکانت‌ها</div>
+                    <div class="stats-value" id="totalStats">۰</div>
+                    <div class="stats-subtitle">شما نفر <span id="yourRank">...</span> هستید</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div class="stats-icon">⚡</div>
+                    <div class="stats-title">فعالیت لحظه‌ای</div>
+                    <div class="stats-value" id="activityStats">۰</div>
+                    <div class="stats-subtitle">پیام در دقیقه</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div class="stats-icon">🏆</div>
+                    <div class="stats-title">رکورد آنلاین</div>
+                    <div class="stats-value" id="peakStats">۰</div>
+                    <div class="stats-subtitle">بیشترین کاربر همزمان</div>
+                </div>
+            </div>
+            
+            <!-- تب‌ها -->
+            <div class="tabs" id="tabsContainer">
+                <div class="tab-slider" id="tabSlider"></div>
+                <div class="tab active" data-tab="login">ورود به حساب</div>
+                <div class="tab" data-tab="register">ایجاد حساب جدید</div>
+            </div>
+            
+            <!-- فرم ورود -->
+            <div id="loginForm" class="form-container active">
+                <div class="form-group">
+                    <label for="loginUsername">نام کاربری</label>
+                    <input type="text" id="loginUsername" placeholder="نام کاربری خود را وارد کنید">
+                    <div class="input-icon">👤</div>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">رمز عبور</label>
+                    <input type="password" id="loginPassword" placeholder="رمز عبور خود را وارد کنید">
+                    <div class="input-icon">🔒</div>
+                </div>
+                <div class="form-group" style="text-align: center; margin-top: 40px;">
+                    <div style="color: #a0a0a0; margin-bottom: 15px;">دسترسی مدیریت سیستم</div>
+                    <button class="btn btn-secondary" id="openAdminBtn" style="width: auto; padding: 15px 40px; display: inline-block; background: linear-gradient(135deg, #ff416c, #ff4b2b);">🔧 ورود به بخش مدیریت</button>
+                </div>
+                <button class="btn" id="loginBtn">🚀 ورود به چت</button>
+            </div>
+            
+            <!-- فرم ثبت‌نام -->
+            <div id="registerForm" class="form-container">
+                <div class="form-group">
+                    <label for="registerUsername">نام کاربری</label>
+                    <input type="text" id="registerUsername" placeholder="یک نام کاربری منحصر به فرد انتخاب کنید">
+                    <div class="input-icon">👤</div>
+                    <div style="font-size: 13px; color: #888; margin-top: 8px;">نام کاربری شما هرگز در چت نمایش داده نمی‌شود</div>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">رمز عبور</label>
+                    <input type="password" id="registerPassword" placeholder="رمز عبور قوی انتخاب کنید">
+                    <div class="input-icon">🔒</div>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">تکرار رمز عبور</label>
+                    <input type="password" id="confirmPassword" placeholder="رمز عبور را تکرار کنید">
+                    <div class="input-icon">🔁</div>
+                </div>
+                <div class="form-group">
+                    <label for="userGender">جنسیت (اختیاری)</label>
+                    <select id="userGender">
+                        <option value="">انتخاب نکنید</option>
+                        <option value="male">مرد</option>
+                        <option value="female">زن</option>
+                        <option value="other">سایر</option>
+                    </select>
+                    <div class="input-icon">⚤</div>
+                </div>
+                <button class="btn" id="registerBtn">✨ ایجاد حساب و ورود</button>
+                <div style="text-align: center; margin-top: 25px; color: #888; font-size: 14px;">
+                    <p>⚠️ حداکثر ۳ اکانت در هر دستگاه • تمام اطلاعات در مرورگر شما ذخیره می‌شود</p>
+                </div>
+            </div>
+            
+            <!-- پنل کاربران آنلاین -->
+            <div class="online-users-panel" id="onlineUsersPanel">
+                <div class="online-users-title">
+                    <span>👥 کاربران آنلاین</span>
+                    <span class="status-indicator"></span>
+                </div>
+                <div class="online-users-list" id="onlineUsersList">
+                    <!-- کاربران آنلاین اینجا نمایش داده می‌شوند -->
+                </div>
+            </div>
+            
+            <!-- بخش چت -->
+            <div id="chatSection" class="chat-container">
+                <div class="user-info">
+                    <div style="display: flex; align-items: center; gap: 20px;">
+                        <div class="avatar" id="userAvatar">?</div>
+                        <div>
+                            <div style="font-weight: bold; font-size: 1.5rem;" id="displayUsername">شناسه ناشناس</div>
+                            <div style="font-size: 14px; color: #a0a0a0;" id="userStatus">🟢 آنلاین</div>
+                        </div>
+                    </div>
+                    <button class="logout-btn" id="logoutBtn">🚪 خروج از حساب</button>
+                </div>
+                
+                <div class="chat-header">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <span style="font-size: 1.4rem;">💬 چت عمومی ناشناس</span>
+                        <span class="status-indicator" style="margin: 0;"></span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <span>کاربران فعال:</span>
+                        <span style="font-weight: bold; font-size: 1.3rem;" id="onlineCount">۱</span>
+                    </div>
+                </div>
+                
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message received">
+                        <div class="message-sender">
+                            <span class="badge">سیستم</span>
+                            ربات پیام‌رسان
+                        </div>
+                        <div>به چت ناشناس پیشرفته خوش آمدید! تمام پیام‌ها در مرورگر شما ذخیره می‌شوند و ناشناس می‌مانند. از گفتگوی امن لذت ببرید!</div>
+                        <div class="message-info">
+                            <span>سیستم</span>
+                            <span class="message-time">هم اکنون</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="typingIndicator" class="typing-indicator" style="display: none;">
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                    <span id="typingUser">کاربر در حال تایپ است...</span>
+                </div>
+                
+                <div class="chat-input">
+                    <textarea id="messageInput" placeholder="پیام خود را بنویسید... (Enter برای ارسال، Shift+Enter برای خط جدید)"></textarea>
+                    <button class="send-btn" id="sendMessageBtn">📤 ارسال</button>
+                </div>
+            </div>
+            
+            <!-- پنل مدیریت ادمین -->
+            <div class="admin-panel" id="adminPanel">
+                <h2 style="color: #ff416c; text-align: center; margin-bottom: 40px; font-size: 2.2rem;">🔧 پنل مدیریت سیستم</h2>
+                
+                <div class="admin-section">
+                    <h3 style="color: #ffccd5; margin-bottom: 25px;">👥 مدیریت کاربران (تعداد: <span id="usersCount">۰</span>)</h3>
+                    <div class="admin-actions">
+                        <button class="btn btn-danger" id="clearInactiveUsers">حذف کاربران غیرفعال</button>
+                        <button class="btn btn-danger" id="clearAllUsers">حذف تمام کاربران</button>
+                        <button class="btn btn-secondary" id="exportUsers">خروجی کاربران</button>
+                    </div>
+                    <div style="overflow-x: auto; margin-top: 20px;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>نام کاربری</th>
+                                    <th>شناسه ناشناس</th>
+                                    <th>آخرین فعالیت</th>
+                                    <th>تاریخ عضویت</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersList">
+                                <!-- لیست کاربران -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h3 style="color: #ffccd5; margin-bottom: 25px;">💬 مدیریت پیام‌ها (تعداد: <span id="messagesCount">۰</span>)</h3>
+                    <div class="admin-actions">
+                        <button class="btn btn-danger" id="clearOldMessages">حذف پیام‌های قدیمی</button>
+                        <button class="btn btn-danger" id="clearAllMessages">حذف تمام پیام‌ها</button>
+                        <button class="btn btn-secondary" id="exportMessages">خروجی پیام‌ها</button>
+                    </div>
+                    <div style="overflow-x: auto; margin-top: 20px;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>فرستنده</th>
+                                    <th>پیام</th>
+                                    <th>زمان ارسال</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMessagesList">
+                                <!-- لیست پیام‌ها -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h3 style="color: #ffccd5; margin-bottom: 25px;">⚙️ تنظیمات سیستم</h3>
+                    <div class="admin-actions">
+                        <button class="btn btn-success" id="exportAllData">خروجی کامل داده‌ها</button>
+                        <button class="btn btn-secondary" id="importData">ورود داده‌ها</button>
+                        <button class="btn btn-danger" id="resetSystem">بازنشانی کامل سیستم</button>
+                    </div>
+                    <div style="margin-top: 30px; color: #a0a0a0; font-size: 15px; background: rgba(255, 255, 255, 0.05); padding: 25px; border-radius: 15px;">
+                        <p>📊 حجم ذخیره‌سازی استفاده شده: <span id="storageUsed" style="color: #4dabf7; font-weight: bold;">۰</span> KB</p>
+                        <p>👥 تعداد کل کاربران ثبت‌نام شده: <span id="totalUsers" style="color: #4dabf7; font-weight: bold;">۰</span></p>
+                        <p>💬 تعداد کل پیام‌های ارسال شده: <span id="totalMessages" style="color: #4dabf7; font-weight: bold;">۰</span></p>
+                        <p>⏱️ آخرین به‌روزرسانی: <span id="lastUpdate" style="color: #4dabf7; font-weight: bold;">...</span></p>
+                    </div>
+                </div>
+                
+                <button class="btn btn-secondary" id="closePanelBtn" style="width: 100%; margin-top: 30px; background: linear-gradient(135deg, #666, #888);">بستن پنل مدیریت</button>
+            </div>
+        </div>
+        
+        <div style="text-align: center; color: #666; margin-top: 40px; font-size: 14px; line-height: 1.8;">
+            <p>🔒 این برنامه کاملاً در مرورگر شما اجرا می‌شود • هیچ داده‌ای به سرور ارسال نمی‌شود • حریم خصوصی شما محفوظ است</p>
+            <p style="margin-top: 15px; color: #888;">💡 نکته: شما می‌توانید حداکثر ۳ حساب کاربری در هر دستگاه ایجاد کنید. برای حساب‌های بیشتر از مرورگر دیگر استفاده نمایید.</p>
+            <p style="margin-top: 15px; color: #777; font-size: 13px;">© 2024 چت ناشناس پیشرفته - تمام حقوق محفوظ است</p>
+        </div>
+    </div>
+    
+    <!-- نوتیفیکیشن‌ها -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // ==================== سیستم اصلی چت ====================
+        class AdvancedChatSystem {
+            constructor() {
+                this.storage = new EnhancedStorage();
+                this.accountLimiter = new AccountLimiter();
+                this.statistics = new StatisticsSystem();
+                this.motivation = new MotivationSystem();
+                this.currentUser = null;
+                this.typingUsers = new Set();
+                this.onlineUsers = new Map();
+                this.typingTimeout = null;
+                this.typingCheckInterval = null;
+                this.statsUpdateInterval = null;
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.setupTabSlider();
+                this.checkAutoLogin();
+                this.loadMessages();
+                this.startOnlineCheck();
+                this.startStatsUpdate();
+                
+                // تنظیم تایمر برای به‌روزرسانی وضعیت
+                setInterval(() => this.updateOnlineStatus(), 30000);
+                setInterval(() => this.updateOnlineUsersDisplay(), 5000);
+                
+                // بررسی و نمایش اخطار محدودیت
+                this.showAccountLimit();
+                
+                console.log('✅ سیستم چت با موفقیت راه‌اندازی شد');
+            }
+            
+            setupEventListeners() {
+                // تب‌ها
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const tabId = tab.getAttribute('data-tab');
+                        this.switchTab(tabId);
+                    });
+                });
+                
+                // ورود و ثبت‌نام
+                document.getElementById('loginBtn').addEventListener('click', () => this.login());
+                document.getElementById('registerBtn').addEventListener('click', () => this.register());
+                
+                // مدیریت پیام‌ها
+                document.getElementById('sendMessageBtn').addEventListener('click', () => this.sendMessage());
+                const messageInput = document.getElementById('messageInput');
+                messageInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+                
+                // تایپ کردن
+                messageInput.addEventListener('input', () => {
+                    if (this.currentUser) {
+                        this.setTypingStatus(true);
+                        clearTimeout(this.typingTimeout);
+                        this.typingTimeout = setTimeout(() => {
+                            this.setTypingStatus(false);
+                        }, 2000);
+                    }
+                });
+                
+                // خروج
+                document.getElementById('logoutBtn').addEventListener('click', () => this.logout());
+                
+                // دسترسی ادمین
+                document.getElementById('openAdminBtn').addEventListener('click', () => this.openAdminAccess());
+                document.getElementById('closeAdminBtn').addEventListener('click', () => this.closeAdminAccess());
+                document.getElementById('adminLoginBtn').addEventListener('click', () => this.adminLogin());
+                document.getElementById('adminBadge').addEventListener('click', () => this.toggleAdminPanel());
+                document.getElementById('closePanelBtn').addEventListener('click', () => this.toggleAdminPanel());
+                
+                // مدیریت ادمین
+                const adminButtons = [
+                    'clearAllUsers', 'clearAllMessages', 'clearInactiveUsers',
+                    'clearOldMessages', 'exportUsers', 'exportMessages',
+                    'exportAllData', 'importData', 'resetSystem'
+                ];
+                
+                adminButtons.forEach(buttonId => {
+                    document.getElementById(buttonId).addEventListener('click', 
+                        () => this['admin' + this.capitalizeFirst(buttonId)]());
+                });
+                
+                // رفع مشکل overlay
+                document.getElementById('adminOverlay').addEventListener('click', () => this.closeAdminAccess());
+                
+                // ورود سریع با Enter
+                ['loginUsername', 'loginPassword', 'registerUsername', 'registerPassword', 'confirmPassword'].forEach(id => {
+                    document.getElementById(id).addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (id.startsWith('login')) this.login();
+                            else this.register();
+                        }
+                    });
+                });
+            }
+            
+            capitalizeFirst(string) {
+                return string.charAt(0).toUpperCase() + string.slice(1);
+            }
+            
+            setupTabSlider() {
+                const tabs = document.querySelectorAll('.tab');
+                const slider = document.getElementById('tabSlider');
+                const activeTab = document.querySelector('.tab.active');
+                
+                if (activeTab && slider) {
+                    slider.style.width = `${activeTab.offsetWidth}px`;
+                    slider.style.left = `${activeTab.offsetLeft}px`;
+                }
+                
+                // به‌روزرسانی اسلایدر هنگام تغییر تب
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        setTimeout(() => {
+                            const activeTab = document.querySelector('.tab.active');
+                            slider.style.width = `${activeTab.offsetWidth}px`;
+                            slider.style.left = `${activeTab.offsetLeft}px`;
+                        }, 50);
+                    });
+                });
+            }
+            
+            switchTab(tabId) {
+                // به‌روزرسانی تب‌های فعال
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.remove('active');
+                    if (tab.getAttribute('data-tab') === tabId) {
+                        tab.classList.add('active');
+                    }
+                });
+                
+                // نمایش فرم مرتبط
+                document.querySelectorAll('.form-container').forEach(form => {
+                    form.classList.remove('active');
+                });
+                
+                document.getElementById(tabId + 'Form').classList.add('active');
+            }
+            
+            showNotification(message, type = 'success', duration = 3000) {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                
+                const colors = {
+                    success: 'linear-gradient(135deg, #00b09b, #96c93d)',
+                    error: 'linear-gradient(135deg, #ff416c, #ff4b2b)',
+                    warning: 'linear-gradient(135deg, #f7971e, #ffd200)',
+                    info: 'linear-gradient(135deg, #0099ff, #00ccff)'
+                };
+                
+                notification.style.background = colors[type] || colors.info;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, duration);
+            }
+            
+            // ==================== سیستم کاربران ====================
+            
+            generateAnonymousId(username, gender = '') {
+                const adjectives = ['مبهم', 'ناشناس', 'مرموز', 'ساکت', 'خاموش', 'پنهان', 'مخفی', 'رازآلود', 'محو', 'نامعلوم'];
+                const nouns = ['سایه', 'شبح', 'راز', 'صدا', 'نفر', 'شخص', 'هم‌صحبت', 'ناظر', 'مسافر', 'میهمان'];
+                const genderPrefixes = {
+                    male: ['آقای', 'مرد', 'آقا', 'جناب'],
+                    female: ['خانم', 'زن', 'بانو', 'سرکار'],
+                    other: ['فرد', 'شخص', 'همراه', 'یار']
+                };
+                
+                let prefix = '';
+                if (gender && genderPrefixes[gender]) {
+                    prefix = genderPrefixes[gender][Math.floor(Math.random() * genderPrefixes[gender].length)] + ' ';
+                }
+                
+                const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+                const noun = nouns[Math.floor(Math.random() * nouns.length)];
+                const num = Math.floor(Math.random() * 999) + 1;
+                
+                return `${prefix}${adj} ${noun} ${num}`;
+            }
+            
+            hashPassword(password) {
+                // الگوریتم هش ساده برای نمونه
+                let hash = 0;
+                for (let i = 0; i < password.length; i++) {
+                    const char = password.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return hash.toString(36);
+            }
+            
+            async register() {
+                const username = document.getElementById('registerUsername').value.trim();
+                const password = document.getElementById('registerPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                const gender = document.getElementById('userGender').value;
+                
+                // اعتبارسنجی
+                if (!username || !password) {
+                    this.showNotification('لطفاً نام کاربری و رمز عبور را وارد کنید', 'error');
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    this.showNotification('رمز عبور باید حداقل ۶ کاراکتر باشد', 'error');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    this.showNotification('رمز عبور و تکرار آن مطابقت ندارند', 'error');
+                    return;
+                }
+                
+                if (username.length < 3) {
+                    this.showNotification('نام کاربری باید حداقل ۳ کاراکتر باشد', 'error');
+                    return;
+                }
+                
+                // بررسی محدودیت اکانت
+                if (!this.accountLimiter.canCreateAccount()) {
+                    const maxAccounts = this.accountLimiter.MAX_ACCOUNTS_PER_DEVICE;
+                    this.showNotification(`شما نمی‌توانید بیش از ${maxAccounts} اکانت در این دستگاه بسازید!`, 'error');
+                    return;
+                }
+                
+                // بررسی وجود کاربر
+                const users = this.storage.getUsers();
+                const existingUser = users.find(user => user.username === username);
+                
+                if (existingUser) {
+                    this.showNotification('این نام کاربری قبلاً ثبت شده است', 'error');
+                    return;
+                }
+                
+                // ایجاد کاربر جدید
+                const anonymousId = this.generateAnonymousId(username, gender);
+                const newUser = {
+                    id: 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    username,
+                    password: this.hashPassword(password),
+                    anonymousId,
+                    gender,
+                    registeredAt: new Date().toISOString(),
+                    lastSeen: new Date().toISOString(),
+                    lastActive: new Date().toISOString(),
+                    isOnline: true,
+                    messageCount: 0,
+                    deviceId: this.accountLimiter.getDeviceId()
+                };
+                
+                // ثبت اکانت در محدودیت‌ساز
+                if (!this.accountLimiter.registerNewAccount(username)) {
+                    this.showNotification('خطا در ثبت اکانت جدید', 'error');
+                    return;
+                }
+                
+                // ذخیره کاربر
+                this.storage.saveUser(newUser);
+                
+                // به‌روزرسانی آمار
+                const stats = this.statistics.updateStatistics(true);
+                const userRank = stats.totalAccountsCreated;
+                
+                // نمایش پیام انگیزشی
+                const welcomeMessage = this.motivation.getWelcomeMessage(
+                    username, 
+                    userRank, 
+                    stats.totalAccountsCreated, 
+                    stats.fakeOnlineUsers
+                );
+                
+                this.motivation.showAchievement(welcomeMessage);
+                this.showNotification('حساب شما با موفقیت ایجاد شد!', 'success');
+                
+                // ورود خودکار
+                setTimeout(() => {
+                    this.loginUser(newUser);
+                }, 1500);
+            }
+            
+            login() {
+                const username = document.getElementById('loginUsername').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                
+                if (!username || !password) {
+                    this.showNotification('لطفاً نام کاربری و رمز عبور را وارد کنید', 'error');
+                    return;
+                }
+                
+                const users = this.storage.getUsers();
+                const user = users.find(u => u.username === username && u.password === this.hashPassword(password));
+                
+                if (user) {
+                    this.loginUser(user);
+                } else {
+                    this.showNotification('نام کاربری یا رمز عبور نادرست است', 'error');
+                }
+            }
+            
+            loginUser(user) {
+                this.currentUser = user;
+                this.currentUser.lastSeen = new Date().toISOString();
+                this.currentUser.lastActive = new Date().toISOString();
+                this.currentUser.isOnline = true;
+                
+                this.storage.updateUser(user);
+                this.storage.setCurrentUser(user);
+                
+                // نمایش بخش چت
+                document.getElementById('loginForm').classList.remove('active');
+                document.getElementById('registerForm').classList.remove('active');
+                document.getElementById('chatSection').style.display = 'flex';
+                document.getElementById('onlineUsersPanel').style.display = 'block';
+                
+                // به‌روزرسانی اطلاعات کاربر
+                document.getElementById('displayUsername').textContent = user.anonymousId;
+                document.getElementById('userAvatar').textContent = user.anonymousId.charAt(0);
+                document.getElementById('userAvatar').style.background = this.getAvatarColor(user.username);
+                
+                // پاک کردن فیلدها
+                ['loginUsername', 'loginPassword', 'registerUsername', 'registerPassword', 'confirmPassword'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+                
+                // به‌روزرسانی وضعیت آنلاین
+                this.updateOnlineStatus();
+                this.updateOnlineUsersDisplay();
+                this.updateStatsDisplay();
+                
+                this.showNotification(`خوش آمدید ${user.anonymousId}!`, 'success');
+                
+                // بررسی اگر کاربر ادمین است
+                if (user.username === 'admin') {
+                    document.getElementById('adminBadge').style.display = 'block';
+                }
+            }
+            
+            getAvatarColor(username) {
+                const colors = [
+                    'linear-gradient(135deg, #ff416c, #ff4b2b)',
+                    'linear-gradient(135deg, #0099ff, #00ccff)',
+                    'linear-gradient(135deg, #00b09b, #96c93d)',
+                    'linear-gradient(135deg, #f7971e, #ffd200)',
+                    'linear-gradient(135deg, #834d9b, #d04ed6)',
+                    'linear-gradient(135deg, #1d976c, #93f9b9)',
+                    'linear-gradient(135deg, #ff5e62, #ff9966)',
+                    'linear-gradient(135deg, #7f00ff, #e100ff)'
+                ];
+                
+                let hash = 0;
+                for (let i = 0; i < username.length; i++) {
+                    hash = username.charCodeAt(i) + ((hash << 5) - hash);
+                }
+                
+                return colors[Math.abs(hash) % colors.length];
+            }
+            
+            checkAutoLogin() {
+                const user = this.storage.getCurrentUser();
+                if (user) {
+                    const users = this.storage.getUsers();
+                    const foundUser = users.find(u => u.id === user.id && u.password === user.password);
+                    if (foundUser) {
+                        this.loginUser(foundUser);
+                    } else {
+                        this.storage.clearCurrentUser();
+                    }
+                }
+            }
+            
+            // ==================== سیستم پیام‌رسانی ====================
+            
+            sendMessage() {
+                if (!this.currentUser) {
+                    this.showNotification('لطفاً ابتدا وارد شوید', 'error');
+                    return;
+                }
+                
+                const messageInput = document.getElementById('messageInput');
+                const messageText = messageInput.value.trim();
+                
+                if (!messageText) {
+                    this.showNotification('لطفاً متنی برای ارسال وارد کنید', 'error');
+                    return;
+                }
+                
+                // ایجاد پیام جدید
+                const message = {
+                    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    senderId: this.currentUser.anonymousId,
+                    senderUsername: this.currentUser.username,
+                    text: messageText,
+                    timestamp: new Date().toISOString(),
+                    timeDisplay: new Date().toLocaleTimeString('fa-IR', { 
+                        hour: '2-digit', 
+                        minute: '2-digit'
+                    }),
+                    dateDisplay: new Date().toLocaleDateString('fa-IR')
+                };
+                
+                // ذخیره پیام
+                this.storage.saveMessage(message);
+                
+                // به‌روزرسانی تعداد پیام‌های کاربر
+                this.currentUser.messageCount = (this.currentUser.messageCount || 0) + 1;
+                this.currentUser.lastActive = new Date().toISOString();
+                this.storage.updateUser(this.currentUser);
+                
+                // نمایش پیام
+                this.displayMessage(message, true);
+                
+                // پاک کردن فیلد ورودی
+                messageInput.value = '';
+                messageInput.focus();
+                
+                // اسکرول به پایین
+                setTimeout(() => {
+                    const chatMessages = document.getElementById('chatMessages');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 100);
+                
+                // پنهان کردن وضعیت تایپ
+                this.setTypingStatus(false);
+                
+                // به‌روزرسانی آمار
+                this.statistics.updateStatistics();
+                this.updateStatsDisplay();
+                
+                // به‌روزرسانی پنل ادمین اگر باز است
+                this.updateAdminPanel();
+            }
+            
+            displayMessage(message, isSentByMe = false) {
+                const chatMessages = document.getElementById('chatMessages');
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isSentByMe ? 'sent' : 'received'}`;
+                
+                const senderDisplay = isSentByMe ? 'شما' : message.senderId;
+                
+                messageDiv.innerHTML = `
+                    <div class="message-sender">
+                        ${!isSentByMe ? `<span class="badge">${message.senderId.split(' ')[0]}</span>` : ''}
+                        ${senderDisplay}
+                    </div>
+                    <div>${this.escapeHtml(message.text)}</div>
+                    <div class="message-info">
+                        <span>${isSentByMe ? 'شما' : message.senderId}</span>
+                        <span class="message-time">${message.timeDisplay}</span>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(messageDiv);
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+            
+            loadMessages() {
+                const messages = this.storage.getMessages();
+                const chatMessages = document.getElementById('chatMessages');
+                
+                // پاک کردن پیام‌های فعلی (به جز پیام خوش‌آمدگویی)
+                const welcomeMessage = chatMessages.querySelector('.message.received');
+                chatMessages.innerHTML = '';
+                if (welcomeMessage) {
+                    chatMessages.appendChild(welcomeMessage);
+                }
+                
+                // نمایش پیام‌ها
+                let lastDate = null;
+                messages.forEach(message => {
+                    const messageDate = new Date(message.timestamp).toLocaleDateString('fa-IR');
+                    
+                    // افزودن تاریخ اگر تغییر کرده باشد
+                    if (messageDate !== lastDate) {
+                        const dateDiv = document.createElement('div');
+                        dateDiv.style.textAlign = 'center';
+                        dateDiv.style.margin = '25px 0';
+                        dateDiv.style.color = '#888';
+                        dateDiv.style.fontSize = '14px';
+                        dateDiv.style.fontWeight = '500';
+                        dateDiv.innerHTML = `<div style="background: rgba(255,255,255,0.05); padding: 10px 25px; border-radius: 20px; display: inline-block;">${messageDate}</div>`;
+                        chatMessages.appendChild(dateDiv);
+                        lastDate = messageDate;
+                    }
+                    
+                    const isSentByMe = this.currentUser && 
+                                      (message.senderUsername === this.currentUser.username);
+                    this.displayMessage(message, isSentByMe);
+                });
+                
+                // اسکرول به پایین
+                setTimeout(() => {
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 100);
+            }
+            
+            // ==================== سیستم آنلاین و تایپینگ ====================
+            
+            setTypingStatus(isTyping) {
+                if (!this.currentUser) return;
+                
+                if (isTyping) {
+                    this.typingUsers.add(this.currentUser.anonymousId);
+                    this.currentUser.lastActive = new Date().toISOString();
+                    this.storage.updateUser(this.currentUser);
+                } else {
+                    this.typingUsers.delete(this.currentUser.anonymousId);
+                }
+                
+                this.updateTypingIndicator();
+            }
+            
+            updateTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                const typingUser = document.getElementById('typingUser');
+                
+                if (this.typingUsers.size > 0) {
+                    const typers = Array.from(this.typingUsers);
+                    if (typers.length === 1) {
+                        typingUser.textContent = `${typers[0]} در حال تایپ است...`;
+                    } else if (typers.length === 2) {
+                        typingUser.textContent = `${typers[0]} و ${typers[1]} در حال تایپ هستند...`;
+                    } else {
+                        typingUser.textContent = `${typers.length} کاربر در حال تایپ هستند...`;
+                    }
+                    typingIndicator.style.display = 'flex';
+                } else {
+                    typingIndicator.style.display = 'none';
+                }
+            }
+            
+            updateOnlineStatus() {
+                if (!this.currentUser) return;
+                
+                this.currentUser.lastSeen = new Date().toISOString();
+                this.storage.updateUser(this.currentUser);
+                this.updateOnlineUsersDisplay();
+            }
+            
+            startOnlineCheck() {
+                setInterval(() => {
+                    const users = this.storage.getUsers();
+                    const now = new Date();
+                    
+                    users.forEach(user => {
+                        const lastSeen = new Date(user.lastSeen);
+                        const diffMinutes = (now - lastSeen) / (1000 * 60);
+                        user.isOnline = diffMinutes < 5; // 5 دقیقه آنلاین در نظر گرفته می‌شود
+                        this.storage.updateUser(user);
+                    });
+                    
+                    this.updateOnlineUsersDisplay();
+                }, 60000); // هر دقیقه بررسی کن
+            }
+            
+            updateOnlineUsersDisplay() {
+                const users = this.storage.getUsers();
+                const now = new Date();
+                
+                // فیلتر کاربران آنلاین (فعال در 5 دقیقه گذشته)
+                const onlineUsers = users.filter(user => {
+                    if (user.username === 'admin') return false; // ادمین را نمایش نده
+                    const lastSeen = new Date(user.lastSeen);
+                    const diffMinutes = (now - lastSeen) / (1000 * 60);
+                    return diffMinutes < 5;
+                });
+                
+                // به‌روزرسانی تعداد
+                document.getElementById('onlineCount').textContent = onlineUsers.length;
+                
+                // به‌روزرسانی لیست
+                const onlineUsersList = document.getElementById('onlineUsersList');
+                onlineUsersList.innerHTML = '';
+                
+                onlineUsers.forEach(user => {
+                    const userDiv = document.createElement('div');
+                    userDiv.className = 'online-user';
+                    
+                    userDiv.innerHTML = `
+                        <div class="online-user-avatar" style="background: ${this.getAvatarColor(user.username)}">
+                            ${user.anonymousId.charAt(0)}
+                        </div>
+                        <div>
+                            <div style="font-weight: bold; font-size: 16px;">${user.anonymousId}</div>
+                            <div style="font-size: 12px; color: #aaa;">
+                                ${new Date(user.lastSeen).toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'})}
+                            </div>
+                        </div>
+                        <div class="status-indicator"></div>
+                    `;
+                    
+                    onlineUsersList.appendChild(userDiv);
+                });
+            }
+            
+            // ==================== سیستم آمار و نمایش ====================
+            
+            startStatsUpdate() {
+                this.updateStatsDisplay();
+                this.statsUpdateInterval = setInterval(() => {
+                    this.updateStatsDisplay();
+                }, 5000); // هر 5 ثانیه آپدیت کن
+            }
+            
+            updateStatsDisplay() {
+                const stats = this.statistics.updateStatistics();
+                const formatted = this.statistics.getFormattedStats();
+                const userRank = stats.totalAccountsCreated - this.accountLimiter.getAccountsCount() + 1;
+                
+                // به‌روزرسانی نمایش
+                document.getElementById('onlineStats').textContent = this.formatNumber(formatted.online);
+                document.getElementById('onlineTrend').textContent = formatted.trend;
+                document.getElementById('totalStats').textContent = this.formatNumber(stats.totalAccountsCreated);
+                document.getElementById('peakStats').textContent = this.formatNumber(stats.peakOnline);
+                document.getElementById('yourRank').textContent = this.getOrdinal(userRank);
+                
+                // نمایش فعالیت پویا
+                this.updateActivityDisplay();
+                
+                // به‌روزرسانی آخرین به‌روزرسانی
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('fa-IR');
+            }
+            
+            formatNumber(num) {
+                if (num > 1000) {
+                    return (num / 1000).toFixed(1) + ' هزار';
+                }
+                return new Intl.NumberFormat('fa-IR').format(num);
+            }
+            
+            getOrdinal(n) {
+                const persianOrdinals = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم', 'ششم', 'هفتم', 'هشتم', 'نهم', 'دهم'];
+                if (n <= 10) return persianOrdinals[n - 1];
+                return n + 'م';
+            }
+            
+            updateActivityDisplay() {
+                const activities = ['🔥', '⚡', '🚀', '💬', '✨', '🌟', '💥', '🎯'];
+                const messagesPerMinute = Math.floor(Math.random() * 15) + 5;
+                
+                document.getElementById('activityStats').innerHTML = `
+                    ${messagesPerMinute} 
+                    <span style="font-size: 24px;">${activities[Math.floor(Math.random() * activities.length)]}</span>
+                `;
+            }
+            
+            showAccountLimit() {
+                const currentCount = this.accountLimiter.getAccountsCount();
+                const maxCount = this.accountLimiter.MAX_ACCOUNTS_PER_DEVICE;
+                
+                const warningDiv = document.getElementById('limitWarning');
+                
+                if (currentCount >= maxCount) {
+                    warningDiv.innerHTML = `
+                        ⚠️ شما حداکثر ${maxCount} اکانت ساخته‌اید!
+                        <br><small>برای ساخت اکانت جدید، از مرورگر دیگر استفاده کنید.</small>
+                    `;
+                    warningDiv.style.display = 'block';
+                } else if (currentCount >= maxCount - 1) {
+                    warningDiv.innerHTML = `
+                        ⚠️ شما ${currentCount} از ${maxCount} اکانت ممکن را ساخته‌اید.
+                        <br><small>فقط ${maxCount - currentCount} اکانت دیگر می‌توانید بسازید.</small>
+                    `;
+                    warningDiv.style.display = 'block';
+                } else {
+                    warningDiv.style.display = 'none';
+                }
+            }
+            
+            // ==================== سیستم خروج ====================
+            
+            logout() {
+                if (this.currentUser) {
+                    this.currentUser.isOnline = false;
+                    this.storage.updateUser(this.currentUser);
+                }
+                
+                this.currentUser = null;
+                this.storage.clearCurrentUser();
+                
+                // بازگشت به صفحه ورود
+                document.getElementById('chatSection').style.display = 'none';
+                document.getElementById('onlineUsersPanel').style.display = 'none';
+                document.getElementById('adminPanel').classList.remove('show');
+                document.getElementById('adminBadge').style.display = 'none';
+                document.getElementById('loginForm').classList.add('active');
+                this.switchTab('login');
+                
+                // پاک کردن وضعیت تایپینگ
+                this.typingUsers.clear();
+                this.updateTypingIndicator();
+                
+                this.showNotification('با موفقیت خارج شدید', 'info');
+            }
+            
+            // ==================== سیستم مدیریت ادمین ====================
+            
+            openAdminAccess() {
+                document.getElementById('adminOverlay').classList.add('show');
+                document.getElementById('adminAccess').classList.add('show');
+            }
+            
+            closeAdminAccess() {
+                document.getElementById('adminOverlay').classList.remove('show');
+                document.getElementById('adminAccess').classList.remove('show');
+            }
+            
+            adminLogin() {
+                const username = document.getElementById('adminUsername').value.trim();
+                const password = document.getElementById('adminPassword').value;
+                const secret = document.getElementById('adminSecret').value;
+                
+                // اعتبارسنجی ادمین
+                const adminData = this.storage.getAdminData();
+                
+                if (username === adminData.username && 
+                    password === adminData.password && 
+                    secret === adminData.secret) {
+                    
+                    this.closeAdminAccess();
+                    this.showNotification('ورود به پنل مدیریت موفق بود', 'success');
+                    
+                    // نمایش نشانگر ادمین
+                    document.getElementById('adminBadge').style.display = 'block';
+                    
+                    // پاک کردن فیلدها
+                    document.getElementById('adminUsername').value = '';
+                    document.getElementById('adminPassword').value = '';
+                    document.getElementById('adminSecret').value = '';
+                    
+                    // اگر کاربر وارد شده، پنل را نمایش بده
+                    if (this.currentUser) {
+                        this.toggleAdminPanel();
+                    } else {
+                        // اگر کاربر وارد نشده، یک حساب ادمین موقت ایجاد کن
+                        const adminUser = {
+                            id: 'admin_temp',
+                            username: 'admin',
+                            anonymousId: 'مدیر سیستم',
+                            isAdmin: true
+                        };
+                        this.storage.setCurrentUser(adminUser);
+                        this.currentUser = adminUser;
+                        this.toggleAdminPanel();
+                    }
+                    
+                } else {
+                    this.showNotification('اعتبارسنجی ادمین ناموفق بود', 'error');
+                }
+            }
+            
+            toggleAdminPanel() {
+                const panel = document.getElementById('adminPanel');
+                panel.classList.toggle('show');
+                
+                if (panel.classList.contains('show')) {
+                    this.updateAdminPanel();
+                }
+            }
+            
+            updateAdminPanel() {
+                const users = this.storage.getUsers();
+                const messages = this.storage.getMessages();
+                
+                // به‌روزرسانی آمار
+                document.getElementById('usersCount').textContent = users.length;
+                document.getElementById('messagesCount').textContent = messages.length;
+                document.getElementById('totalUsers').textContent = users.length;
+                document.getElementById('totalMessages').textContent = messages.length;
+                
+                // محاسبه حجم ذخیره‌سازی
+                const storageUsed = Math.round((JSON.stringify(localStorage).length / 1024) * 100) / 100;
+                document.getElementById('storageUsed').textContent = storageUsed;
+                
+                // به‌روزرسانی لیست کاربران
+                const usersList = document.getElementById('adminUsersList');
+                usersList.innerHTML = '';
+                
+                users.forEach(user => {
+                    if (user.username === 'admin') return; // ادمین اصلی را نمایش نده
+                    
+                    const row = document.createElement('tr');
+                    const lastSeen = new Date(user.lastSeen);
+                    const now = new Date();
+                    const diffMinutes = Math.round((now - lastSeen) / (1000 * 60));
+                    const isOnline = diffMinutes < 5;
+                    
+                    row.innerHTML = `
+                        <td>${user.username}</td>
+                        <td>${user.anonymousId}</td>
+                        <td>
+                            ${isOnline ? '<span style="color: #00ff00;">● آنلاین</span>' : `${diffMinutes} دقیقه پیش`}
+                        </td>
+                        <td>${new Date(user.registeredAt).toLocaleDateString('fa-IR')}</td>
+                        <td>
+                            <button class="btn btn-danger" style="padding: 8px 15px; font-size: 13px;" 
+                                    onclick="chat.adminDeleteUser('${user.id}')">
+                                حذف
+                            </button>
+                        </td>
+                    `;
+                    
+                    usersList.appendChild(row);
+                });
+                
+                // به‌روزرسانی لیست پیام‌ها
+                const messagesList = document.getElementById('adminMessagesList');
+                messagesList.innerHTML = '';
+                
+                // فقط 50 پیام آخر را نمایش بده
+                const recentMessages = messages.slice(-50);
+                
+                recentMessages.forEach(message => {
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td>
+                            <div style="font-weight: bold;">${message.senderId}</div>
+                            <small>${message.senderUsername}</small>
+                        </td>
+                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${message.text}</td>
+                        <td>${new Date(message.timestamp).toLocaleString('fa-IR')}</td>
+                        <td>
+                            <button class="btn btn-danger" style="padding: 8px 15px; font-size: 13px;"
+                                    onclick="chat.adminDeleteMessage('${message.id}')">
+                                حذف
+                            </button>
+                        </td>
+                    `;
+                    
+                    messagesList.appendChild(row);
+                });
+            }
+            
+            // توابع مدیریت ادمین
+            adminDeleteUser(userId) {
+                if (confirm('آیا از حذف این کاربر مطمئن هستید؟ تمام پیام‌های او نیز حذف خواهند شد.')) {
+                    this.storage.deleteUser(userId);
+                    this.updateAdminPanel();
+                    this.updateOnlineUsersDisplay();
+                    this.showNotification('کاربر حذف شد', 'success');
+                }
+            }
+            
+            adminDeleteMessage(messageId) {
+                if (confirm('آیا از حذف این پیام مطمئن هستید؟')) {
+                    this.storage.deleteMessage(messageId);
+                    this.loadMessages();
+                    this.updateAdminPanel();
+                    this.showNotification('پیام حذف شد', 'success');
+                }
+            }
+            
+            adminClearAllUsers() {
+                if (confirm('آیا از حذف تمام کاربران (به جز ادمین) مطمئن هستید؟ این عمل غیرقابل بازگشت است.')) {
+                    this.storage.clearAllUsers();
+                    this.updateAdminPanel();
+                    this.updateOnlineUsersDisplay();
+                    this.showNotification('تمام کاربران حذف شدند', 'success');
+                }
+            }
+            
+            adminClearAllMessages() {
+                if (confirm('آیا از حذف تمام پیام‌ها مطمئن هستید؟ این عمل غیرقابل بازگشت است.')) {
+                    this.storage.clearAllMessages();
+                    this.loadMessages();
+                    this.updateAdminPanel();
+                    this.showNotification('تمام پیام‌ها حذف شدند', 'success');
+                }
+            }
+            
+            adminClearInactiveUsers() {
+                const users = this.storage.getUsers();
+                const now = new Date();
+                let deletedCount = 0;
+                
+                users.forEach(user => {
+                    if (user.username === 'admin') return;
+                    
+                    const lastSeen = new Date(user.lastSeen);
+                    const diffDays = (now - lastSeen) / (1000 * 60 * 60 * 24);
+                    
+                    if (diffDays > 30) { // کاربران غیرفعال بیش از 30 روز
+                        this.storage.deleteUser(user.id);
+                        deletedCount++;
+                    }
+                });
+                
+                this.updateAdminPanel();
+                this.updateOnlineUsersDisplay();
+                this.showNotification(`${deletedCount} کاربر غیرفعال حذف شدند`, 'success');
+            }
+            
+            adminClearOldMessages() {
+                const messages = this.storage.getMessages();
+                const now = new Date();
+                let deletedCount = 0;
+                
+                messages.forEach(message => {
+                    const messageDate = new Date(message.timestamp);
+                    const diffDays = (now - messageDate) / (1000 * 60 * 60 * 24);
+                    
+                    if (diffDays > 7) { // پیام‌های قدیمی‌تر از 7 روز
+                        this.storage.deleteMessage(message.id);
+                        deletedCount++;
+                    }
+                });
+                
+                this.loadMessages();
+                this.updateAdminPanel();
+                this.showNotification(`${deletedCount} پیام قدیمی حذف شدند`, 'success');
+            }
+            
+            adminExportUsers() {
+                const users = this.storage.getUsers();
+                const data = users.map(user => ({
+                    username: user.username,
+                    anonymousId: user.anonymousId,
+                    registeredAt: user.registeredAt,
+                    lastSeen: user.lastSeen,
+                    messageCount: user.messageCount || 0
+                }));
+                
+                this.exportToFile(data, 'users.json');
+                this.showNotification('لیست کاربران صادر شد', 'success');
+            }
+            
+            adminExportMessages() {
+                const messages = this.storage.getMessages();
+                const data = messages.map(message => ({
+                    sender: message.senderId,
+                    text: message.text,
+                    timestamp: message.timestamp,
+                    originalSender: message.senderUsername
+                }));
+                
+                this.exportToFile(data, 'messages.json');
+                this.showNotification('لیست پیام‌ها صادر شد', 'success');
+            }
+            
+            adminExportAllData() {
+                const data = {
+                    users: this.storage.getUsers().map(user => ({
+                        username: user.username,
+                        anonymousId: user.anonymousId,
+                        registeredAt: user.registeredAt,
+                        lastSeen: user.lastSeen
+                    })),
+                    messages: this.storage.getMessages().map(message => ({
+                        sender: message.senderId,
+                        text: message.text.substring(0, 100) + (message.text.length > 100 ? '...' : ''),
+                        timestamp: message.timestamp
+                    })),
+                    statistics: this.statistics.getStatistics(),
+                    exportDate: new Date().toISOString(),
+                    totalUsers: this.storage.getUsers().length,
+                    totalMessages: this.storage.getMessages().length
+                };
+                
+                this.exportToFile(data, 'chat-backup.json');
+                this.showNotification('پشتیبان کامل داده‌ها صادر شد', 'success');
+            }
+            
+            exportToFile(data, filename) {
+                const jsonData = JSON.stringify(data, null, 2);
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            
+            adminImportData() {
+                this.showNotification('این قابلیت در نسخه بعدی اضافه خواهد شد', 'info');
+            }
+            
+            adminResetSystem() {
+                if (confirm('⚠️ هشدار: آیا از بازنشانی کامل سیستم مطمئن هستید؟\n\nتمام کاربران (به جز ادمین) و تمام پیام‌ها حذف خواهند شد.\nاین عمل غیرقابل بازگشت است!')) {
+                    this.storage.resetSystem();
+                    this.accountLimiter.reset();
+                    this.statistics.reset();
+                    
+                    // بازنشانی رابط کاربری
+                    this.logout();
+                    this.loadMessages();
+                    this.updateAdminPanel();
+                    this.updateOnlineUsersDisplay();
+                    this.updateStatsDisplay();
+                    
+                    this.showNotification('سیستم با موفقیت بازنشانی شد', 'success');
+                }
+            }
+        }
+
+        // ==================== سیستم ذخیره‌سازی ====================
+        class EnhancedStorage {
+            constructor() {
+                this.USERS_KEY = 'secure_chat_users_v3';
+                this.MESSAGES_KEY = 'secure_chat_messages_v3';
+                this.CURRENT_USER_KEY = 'secure_chat_current_user_v3';
+                this.ADMIN_KEY = 'secure_chat_admin_config_v2';
+                
+                this.initAdmin();
+            }
+            
+            initAdmin() {
+                let admin = localStorage.getItem(this.ADMIN_KEY);
+                if (!admin) {
+                    const defaultAdmin = {
+                        username: 'admin',
+                        password: 'Admin@1234',
+                        secret: 'CHAT-SECURE-2024',
+                        created: new Date().toISOString()
+                    };
+                    localStorage.setItem(this.ADMIN_KEY, JSON.stringify(defaultAdmin));
+                }
+            }
+            
+            getAdminData() {
+                const admin = localStorage.getItem(this.ADMIN_KEY);
+                return admin ? JSON.parse(admin) : null;
+            }
+            
+            getUsers() {
+                const users = localStorage.getItem(this.USERS_KEY);
+                return users ? JSON.parse(users) : [];
+            }
+            
+            saveUser(user) {
+                const users = this.getUsers();
+                const existingIndex = users.findIndex(u => u.id === user.id);
+                
+                if (existingIndex >= 0) {
+                    users[existingIndex] = user;
+                } else {
+                    users.push(user);
+                }
+                
+                localStorage.setItem(this.USERS_KEY, JSON.stringify(users));
+            }
+            
+            updateUser(user) {
+                this.saveUser(user);
+            }
+            
+            deleteUser(userId) {
+                let users = this.getUsers();
+                users = users.filter(user => user.id !== userId);
+                localStorage.setItem(this.USERS_KEY, JSON.stringify(users));
+            }
+            
+            clearAllUsers() {
+                const adminUser = this.getUsers().find(user => user.username === 'admin');
+                const usersToKeep = adminUser ? [adminUser] : [];
+                localStorage.setItem(this.USERS_KEY, JSON.stringify(usersToKeep));
+            }
+            
+            getMessages() {
+                const messages = localStorage.getItem(this.MESSAGES_KEY);
+                return messages ? JSON.parse(messages) : [];
+            }
+            
+            saveMessage(message) {
+                const messages = this.getMessages();
+                messages.push(message);
+                localStorage.setItem(this.MESSAGES_KEY, JSON.stringify(messages));
+            }
+            
+            deleteMessage(messageId) {
+                let messages = this.getMessages();
+                messages = messages.filter(msg => msg.id !== messageId);
+                localStorage.setItem(this.MESSAGES_KEY, JSON.stringify(messages));
+            }
+            
+            clearAllMessages() {
+                localStorage.setItem(this.MESSAGES_KEY, JSON.stringify([]));
+            }
+            
+            getCurrentUser() {
+                const user = localStorage.getItem(this.CURRENT_USER_KEY);
+                return user ? JSON.parse(user) : null;
+            }
+            
+            setCurrentUser(user) {
+                localStorage.setItem(this.CURRENT_USER_KEY, JSON.stringify(user));
+            }
+            
+            clearCurrentUser() {
+                localStorage.removeItem(this.CURRENT_USER_KEY);
+            }
+            
+            resetSystem() {
+                this.clearAllUsers();
+                this.clearAllMessages();
+                this.clearCurrentUser();
+                this.initAdmin(); // ادمین را نگه دار
+            }
+            
+            generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+            }
+        }
+
+        // ==================== سیستم محدودیت اکانت ====================
+        class AccountLimiter {
+            constructor() {
+                this.MAX_ACCOUNTS_PER_DEVICE = 3;
+                this.ACCOUNTS_KEY = 'device_accounts_v2';
+                this.init();
+            }
+            
+            init() {
+                if (!localStorage.getItem(this.ACCOUNTS_KEY)) {
+                    localStorage.setItem(this.ACCOUNTS_KEY, JSON.stringify({
+                        count: 0,
+                        accounts: [],
+                        deviceId: this.generateDeviceId()
+                    }));
+                }
+            }
+            
+            generateDeviceId() {
+                const navigatorInfo = navigator.userAgent + navigator.language + screen.width + screen.height;
+                let hash = 0;
+                for (let i = 0; i < navigatorInfo.length; i++) {
+                    const char = navigatorInfo.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return 'device_' + Math.abs(hash).toString(16);
+            }
+            
+            getDeviceId() {
+                const data = JSON.parse(localStorage.getItem(this.ACCOUNTS_KEY));
+                return data.deviceId;
+            }
+            
+            canCreateAccount() {
+                const data = JSON.parse(localStorage.getItem(this.ACCOUNTS_KEY));
+                return data.count < this.MAX_ACCOUNTS_PER_DEVICE;
+            }
+            
+            registerNewAccount(username) {
+                const data = JSON.parse(localStorage.getItem(this.ACCOUNTS_KEY));
+                
+                if (data.count >= this.MAX_ACCOUNTS_PER_DEVICE) {
+                    return false;
+                }
+                
+                data.count++;
+                data.accounts.push({
+                    username: username,
+                    createdAt: new Date().toISOString(),
+                    deviceId: data.deviceId
+                });
+                
+                localStorage.setItem(this.ACCOUNTS_KEY, JSON.stringify(data));
+                return true;
+            }
+            
+            getAccountsCount() {
+                const data = JSON.parse(localStorage.getItem(this.ACCOUNTS_KEY));
+                return data.count;
+            }
+            
+            reset() {
+                localStorage.removeItem(this.ACCOUNTS_KEY);
+                this.init();
+            }
+        }
+
+        // ==================== سیستم آمار ====================
+        class StatisticsSystem {
+            constructor() {
+                this.STATS_KEY = 'chat_statistics_v2';
+                this.initStatistics();
+            }
+            
+            initStatistics() {
+                if (!localStorage.getItem(this.STATS_KEY)) {
+                    const initialStats = {
+                        totalAccountsCreated: Math.floor(Math.random() * 150) + 50, // 50-200 عدد تصادفی اولیه
+                        fakeOnlineUsers: Math.floor(Math.random() * 50) + 20, // 20-70 کاربر آنلاین اولیه
+                        peakOnline: 0,
+                        lastReset: new Date().toISOString(),
+                        dailyRegistrations: {},
+                        lastUpdate: new Date().toISOString()
+                    };
+                    localStorage.setItem(this.STATS_KEY, JSON.stringify(initialStats));
+                }
+            }
+            
+            getStatistics() {
+                return JSON.parse(localStorage.getItem(this.STATS_KEY));
+            }
+            
+            updateStatistics(newAccount = false) {
+                const stats = this.getStatistics();
+                
+                // افزایش عددهای پویا با الگوریتم طبیعی
+                if (newAccount) {
+                    stats.totalAccountsCreated++;
+                    
+                    // افزایش کاربران آنلاین با احتمال 70%
+                    if (Math.random() > 0.3) {
+                        stats.fakeOnlineUsers += Math.floor(Math.random() * 4) + 1;
+                    }
+                } else {
+                    // تغییرات طبیعی آنلاین (مثل ورود و خروج)
+                    const change = Math.random();
+                    if (change > 0.7) {
+                        stats.fakeOnlineUsers += Math.floor(Math.random() * 3) + 1;
+                    } else if (change < 0.3) {
+                        stats.fakeOnlineUsers = Math.max(10, stats.fakeOnlineUsers - Math.floor(Math.random() * 3));
+                    }
+                }
+                
+                // رکورد بیشترین تعداد آنلاین
+                if (stats.fakeOnlineUsers > stats.peakOnline) {
+                    stats.peakOnline = stats.fakeOnlineUsers;
+                }
+                
+                stats.lastUpdate = new Date().toISOString();
+                localStorage.setItem(this.STATS_KEY, JSON.stringify(stats));
+                return stats;
+            }
+            
+            getFormattedStats() {
+                const stats = this.getStatistics();
+                const now = new Date();
+                const hour = now.getHours();
+                
+                // تغییرات بر اساس ساعت روز
+                let onlineFactor = 1;
+                if (hour >= 9 && hour <= 17) {
+                    onlineFactor = 1.6; // ساعات کاری
+                } else if (hour >= 18 && hour <= 23) {
+                    onlineFactor = 2.0; // عصرها
+                } else if (hour >= 0 && hour <= 6) {
+                    onlineFactor = 0.8; // شب
+                } else {
+                    onlineFactor = 1.2; // صبح زود
+                }
+                
+                // اضافه کردن کمی نویز تصادفی
+                const noise = (Math.random() * 0.4) - 0.2; // -0.2 تا +0.2
+                onlineFactor += noise;
+                
+                const dynamicOnline = Math.floor(stats.fakeOnlineUsers * onlineFactor);
+                
+                return {
+                    online: dynamicOnline,
+                    total: stats.totalAccountsCreated,
+                    peak: stats.peakOnline,
+                    trend: this.getTrendEmoji()
+                };
+            }
+            
+            getTrendEmoji() {
+                const hour = new Date().getHours();
+                const trends = {
+                    morning: ['🌅', '☀️', '🌄'],
+                    day: ['📈', '🚀', '🔥', '⚡'],
+                    evening: ['✨', '🌟', '💫', '🌙'],
+                    night: ['🌌', '🌠', '🦉']
+                };
+                
+                let trendSet;
+                if (hour >= 5 && hour < 12) trendSet = trends.morning;
+                else if (hour >= 12 && hour < 17) trendSet = trends.day;
+                else if (hour >= 17 && hour < 22) trendSet = trends.evening;
+                else trendSet = trends.night;
+                
+                return trendSet[Math.floor(Math.random() * trendSet.length)];
+            }
+            
+            reset() {
+                localStorage.removeItem(this.STATS_KEY);
+                this.initStatistics();
+            }
+        }
+
+        // ==================== سیستم انگیزشی ====================
+        class MotivationSystem {
+            constructor() {
+                this.motivationMessages = [
+                    "🎉 شما کاربر شماره {number} هستید! خوش آمدید!",
+                    "🚀 با ورود شما، جامعه ما بزرگ‌تر شد! به {online} کاربر آنلاین ملحق شدید!",
+                    "✨ شما نفر {rank} هستید که به خانواده ما پیوستید!",
+                    "🏆 تبریک! شما باعث شدید آمار آنلاین به {online} برسد!",
+                    "💫 جامعه ما اکنون {total} عضو دارد و شما یکی از آنها هستید!",
+                    "🌟 خوش آمدید عزیز! شما کاربر خاص شماره {number} ما هستید!",
+                    "🎊 به جمع {online} کاربر فعال ما خوش آمدید!",
+                    "🔥 شما شعله {number} آتش گرم‌ی جمع ما هستید!",
+                    "💎 الماس شماره {number} ما! به جمع {online} نفری ما خوش آمدید!"
+                ];
+            }
+            
+            getWelcomeMessage(username, rank, total, online) {
+                const message = this.motivationMessages[
+                    Math.floor(Math.random() * this.motivationMessages.length)
+                ];
+                
+                return message
+                    .replace('{number}', this.formatNumber(rank))
+                    .replace('{total}', this.formatNumber(total))
+                    .replace('{online}', this.formatNumber(online))
+                    .replace('{rank}', this.getOrdinal(rank));
+            }
+            
+            formatNumber(num) {
+                if (num > 1000) {
+                    return (num / 1000).toFixed(1) + 'K';
+                }
+                return new Intl.NumberFormat('fa-IR').format(num);
+            }
+            
+            getOrdinal(n) {
+                const persianOrdinals = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم', 'ششم', 'هفتم', 'هشتم', 'نهم', 'دهم'];
+                if (n <= 10) return persianOrdinals[n - 1];
+                return n + 'م';
+            }
+            
+            showAchievement(message) {
+                const achievement = document.createElement('div');
+                achievement.className = 'achievement-popup';
+                achievement.innerHTML = `
+                    <div class="achievement-content">
+                        <div class="achievement-icon">🏆</div>
+                        <div class="achievement-text">${message}</div>
+                        <div class="achievement-confetti"></div>
+                    </div>
+                `;
+                
+                document.body.appendChild(achievement);
+                
+                // پخش صدای موفقیت
+                this.playAchievementSound();
+                
+                setTimeout(() => {
+                    achievement.style.animation = 'fadeOut 0.5s forwards';
+                    setTimeout(() => achievement.remove(), 500);
+                }, 4000);
+            }
+            
+            playAchievementSound() {
+                try {
+                    // ایجاد صدای ساده موفقیت
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 1);
+                } catch (e) {
+                    console.log('صدا پشتیبانی نمی‌شود');
+                }
+            }
+        }
+
+        // ==================== راه‌اندازی برنامه ====================
+        let chat;
+        
+        // صبر کن تا DOM کاملاً لود شود
+        document.addEventListener('DOMContentLoaded', () => {
+            chat = new AdvancedChatSystem();
+            window.chat = chat; // برای دسترسی از کنسول
+            console.log('🚀 چت ناشناس پیشرفته آماده است!');
+        });
+    </script>
+</body>
+</html>
